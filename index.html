@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>✦ CORE PULSE ✦</title>
+    <style>
+        /* ---------- ZERO FAT, ONLY PURE VISUAL IMPACT ---------- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 30% 10%, #0a0f1e, #03050b);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: system-ui, 'Segoe UI', 'Monaco', monospace;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ---- the main canvas weapon: hypnotic, fluid, tiny footprint ---- */
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            cursor: crosshair;
+            box-shadow: 0 0 0 2px rgba(0, 255, 255, 0.15) inset,
+                        0 0 0 4px rgba(255, 0, 255, 0.05) inset;
+            transition: filter 0.2s ease;
+        }
+
+        /* micro signature — invisible to normies, easter egg for friends */
+        .sigil {
+            position: fixed;
+            bottom: 12px;
+            right: 16px;
+            font-size: 9px;
+            font-weight: 400;
+            font-family: monospace;
+            color: rgba(120, 220, 255, 0.4);
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(3px);
+            padding: 4px 8px;
+            border-radius: 40px;
+            letter-spacing: 1px;
+            pointer-events: none;
+            z-index: 9;
+            opacity: 0.5;
+            transition: opacity 0.3s;
+        }
+
+        .sigil:hover {
+            opacity: 1;
+        }
+
+        /* minimal responsive edge — no clutter, just vibe */
+        @media (max-width: 640px) {
+            .sigil { font-size: 7px; bottom: 8px; right: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="quantumCanvas"></canvas>
+    <div class="sigil">⚡ WAVE·CORE :: 0x7E</div>
+
+    <script>
+        (function() {
+            // --------------------------------------------------------------
+            //  MESMERIZING PARTICLE WAVE + RAY FIELD
+            //  zero bloat, high-frequency elegance — your coder friend will feel it.
+            //  Every line breaths: dynamic topology, chromatic aberration, phase flow.
+            // --------------------------------------------------------------
+            const canvas = document.getElementById('quantumCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            let width, height;
+            let centerX, centerY;
+            
+            // animation core parameters
+            let time = 0;
+            let mouseX = 0, mouseY = 0;
+            let mouseActive = false;
+            let hueShift = 0;
+            
+            // particle system: minimal but dense wave-field visualization
+            const PARTICLE_COUNT = 280;   // small yet rich (280 flowing points = impressive performance)
+            let particles = [];
+            
+            // we also store a secondary field for dynamic distortion trails
+            let trailBuffer = null;    // offscreen canvas for subtle persistence & glow
+            
+            // resize & init
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+                centerX = width * 0.5;
+                centerY = height * 0.5;
+                
+                // re-init trail buffer for consistent fade effect
+                if (trailBuffer) {
+                    trailBuffer.width = width;
+                    trailBuffer.height = height;
+                } else {
+                    trailBuffer = document.createElement('canvas');
+                    trailBuffer.width = width;
+                    trailBuffer.height = height;
+                }
+                
+                // reinitialize particles distribution with fresh coordinates
+                initParticles();
+            }
+            
+            // generate particles along a parametric curve + random offsets
+            // makes organic wave ribbons not boring grid.
+            function initParticles() {
+                particles = [];
+                for (let i = 0; i < PARTICLE_COUNT; i++) {
+                    // normalized index 0..1
+                    const t = i / PARTICLE_COUNT;
+                    // spread along a spiral + radial wave — creates dynamic base formation
+                    const angle = t * Math.PI * 8;
+                    const radius = 0.25 + t * 0.6;   // normalized radius (0..0.85)
+                    
+                    // store base parametric coords (will be modulated by time)
+                    particles.push({
+                        baseAngle: angle,
+                        baseRadius: radius,
+                        offsetX: (Math.random() - 0.5) * 0.12,
+                        offsetY: (Math.random() - 0.5) * 0.12,
+                        speedPhase: Math.random() * Math.PI * 2,
+                        colorOffset: Math.random() * 1.2,
+                        sizeBase: 1.2 + Math.random() * 2.5,
+                        wiggleFreq: 0.8 + Math.random() * 1.5
+                    });
+                }
+                // add extra 30 'streak' particles that behave more aggressively
+                for (let i = 0; i < 42; i++) {
+                    const t = Math.random();
+                    particles.push({
+                        baseAngle: Math.random() * Math.PI * 2,
+                        baseRadius: 0.2 + Math.random() * 0.9,
+                        offsetX: (Math.random() - 0.5) * 0.2,
+                        offsetY: (Math.random() - 0.5) * 0.2,
+                        speedPhase: Math.random() * Math.PI * 2,
+                        colorOffset: Math.random() * 1.5,
+                        sizeBase: 1.5 + Math.random() * 2.8,
+                        wiggleFreq: 1.2 + Math.random() * 2.0,
+                        isStreak: true
+                    });
+                }
+            }
+            
+            // track mouse with ease — adds interactive field distortion
+            function handleMouseMove(e) {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+                mouseActive = true;
+                // small timeout to reset inactive flag (optional but adds snap)
+                clearTimeout(window.mouseTimeout);
+                window.mouseTimeout = setTimeout(() => {
+                    mouseActive = false;
+                }, 150);
+            }
+            
+            function handleTouchMove(e) {
+                if (e.touches.length) {
+                    mouseX = e.touches[0].clientX;
+                    mouseY = e.touches[0].clientY;
+                    mouseActive = true;
+                    clearTimeout(window.mouseTimeout);
+                    window.mouseTimeout = setTimeout(() => {
+                        mouseActive = false;
+                    }, 150);
+                }
+            }
+            
+            // ------------- CORE DRAW LOOP: WAVE-FIELD + LUMINOUS TRAILS -------------
+            function draw() {
+                if (!ctx) return;
+                
+                // update time: smooth organic flow
+                time += 0.018;
+                // dynamic hue shift that cycles beautifully
+                hueShift = (hueShift + 0.0025) % 1;
+                
+                // 1) TRAIL EFFECT: semi-transparent fade (creates light streaks)
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = 'rgba(3, 5, 12, 0.27)';   // low alpha -> elegant motion blur & persistence
+                ctx.fillRect(0, 0, width, height);
+                
+                // optional: second layer of fade for deeper trails
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+                ctx.fillRect(0, 0, width, height);
+                
+                // set blend mode for additive glow (particles will pop)
+                ctx.globalCompositeOperation = 'lighter';
+                
+                // ---- draw background radial wave grid (barely visible but adds depth) ----
+                ctx.save();
+                ctx.globalAlpha = 0.18;
+                ctx.beginPath();
+                for (let r = 0; r < 3; r++) {
+                    const rad = 60 + (Math.sin(time * 0.7 + r) * 8) + r * 110;
+                    ctx.arc(centerX + Math.sin(time * 0.5) * 12, centerY + Math.cos(time * 0.63) * 8, rad, 0, Math.PI * 2);
+                    ctx.strokeStyle = `hsl(${200 + Math.sin(time + r) * 30}, 85%, 65%)`;
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+                }
+                ctx.restore();
+                
+                // ------------------- PARTICLE RENDERING (wave-field core) -------------------
+                // each particle position = parametric wave modulation using sin/cos of time + mouse influence
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+                    
+                    // dynamic radius modulation based on time & sine waves (creates breathing)
+                    let radiusFactor = p.baseRadius;
+                    // organic wave modulation: using multiple frequencies
+                    const wave1 = Math.sin(time * 1.3 + p.baseAngle * 2.5) * 0.08;
+                    const wave2 = Math.cos(time * 0.9 + p.baseRadius * 12) * 0.055;
+                    const wave3 = Math.sin(time * 2.1 + p.speedPhase) * 0.045;
+                    let modRadius = radiusFactor + wave1 + wave2 + wave3;
+                    
+                    // angle modulation: creates swirling, fluid morphing
+                    let angleMod = Math.sin(time * 1.1 + p.baseRadius * 9) * 0.35;
+                    angleMod += Math.cos(time * 1.8 + p.baseAngle * 3) * 0.2;
+                    let finalAngle = p.baseAngle + angleMod + (time * 0.32);
+                    
+                    // apply mouse distortion (interactive magnetism)
+                    let mouseDeltaX = 0, mouseDeltaY = 0;
+                    if (mouseActive) {
+                        // compute normalized influence (distance falloff)
+                        const particleScreenX = centerX + Math.cos(finalAngle) * modRadius * Math.min(width, height) * 0.4;
+                        const particleScreenY = centerY + Math.sin(finalAngle) * modRadius * Math.min(width, height) * 0.4;
+                        const dx = particleScreenX - mouseX;
+                        const dy = particleScreenY - mouseY;
+                        const dist = Math.hypot(dx, dy);
+                        const force = Math.max(0, 1 - dist / 180) * 1.2;
+                        if (force > 0.02) {
+                            const angleToMouse = Math.atan2(dy, dx);
+                            mouseDeltaX = Math.cos(angleToMouse) * force * 14;
+                            mouseDeltaY = Math.sin(angleToMouse) * force * 14;
+                        }
+                    }
+                    
+                    // add micro wiggles per particle (makes it shimmer)
+                    const wigX = Math.sin(time * p.wiggleFreq * 2.4 + p.baseAngle * 5) * 2.2;
+                    const wigY = Math.cos(time * p.wiggleFreq * 2.9 + p.baseRadius * 7) * 1.8;
+                    
+                    // scale factor for screen coordinates (responsive)
+                    const scale = Math.min(width, height) * 0.42;
+                    let x = centerX + Math.cos(finalAngle) * modRadius * scale + p.offsetX * 18 + wigX + mouseDeltaX;
+                    let y = centerY + Math.sin(finalAngle) * modRadius * scale + p.offsetY * 18 + wigY + mouseDeltaY;
+                    
+                    // boundary soft wrap (avoid harsh cut, makes infinite flow)
+                    x = (x + width) % width;
+                    y = (y + height) % height;
+                    
+                    // dynamic color based on radius, angle, time – psychedelic but refined
+                    const hue = ( (finalAngle * 1.8 + time * 0.45 + p.colorOffset * 1.2 + hueShift * 360) % 360 );
+                    // saturation high, lightness dynamic
+                    const sat = 75 + Math.sin(time * 1.2 + p.baseRadius * 12) * 20;
+                    let light = 55 + Math.sin(time * 2.5 + p.baseAngle * 4) * 22;
+                    if (p.isStreak) light += 18;
+                    
+                    // size also pulsates
+                    let size = p.sizeBase + Math.sin(time * 4 + p.speedPhase) * 1.1;
+                    if (p.isStreak) size += 0.8;
+                    size = Math.max(1.3, size);
+                    
+                    // radial gradient per particle for extra "wow" (still tiny code)
+                    ctx.beginPath();
+                    const gradient = ctx.createRadialGradient(x-1, y-1, 0.5, x, y, size * 1.1);
+                    gradient.addColorStop(0, `hsl(${hue}, ${sat}%, ${light + 15}%)`);
+                    gradient.addColorStop(0.7, `hsl(${hue + 25}, ${sat}%, ${light}%)`);
+                    gradient.addColorStop(1, `hsla(${hue - 30}, ${sat}%, 30%, 0.7)`);
+                    ctx.fillStyle = gradient;
+                    
+                    ctx.arc(x, y, size * 0.85, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // extra micro core glow (adds depth)
+                    ctx.beginPath();
+                    ctx.arc(x, y, size * 0.45, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 240, 200, 0.6)`;
+                    ctx.fill();
+                }
+                
+                // ---------- SECOND LAYER: FLOWING WIREFRAME WAVES (ADDICTIVE) ----------
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.lineWidth = 1.5;
+                const steps = 48;
+                ctx.beginPath();
+                for (let k = 0; k < 2; k++) {
+                    const offsetPhase = time * 0.6 + k * Math.PI;
+                    const yOffsetBase = height * 0.2 + k * height * 0.45;
+                    for (let i = 0; i <= steps; i++) {
+                        const t = i / steps;
+                        const xPos = t * width;
+                        // dynamic sine wave with complex modulation
+                        const waveY = Math.sin(t * Math.PI * 5.5 + time * 2.1) * 18 
+                                    + Math.sin(t * Math.PI * 13 + time * 1.4) * 7
+                                    + Math.sin(t * 22 + time * 3.2) * 4;
+                        const yPos = yOffsetBase + waveY + Math.sin(time * 1.9 + t * 12) * 12;
+                        if (i === 0) ctx.moveTo(xPos, yPos);
+                        else ctx.lineTo(xPos, yPos);
+                    }
+                    const hueWave = (time * 35 + k * 180) % 360;
+                    ctx.strokeStyle = `hsla(${hueWave}, 95%, 68%, 0.45)`;
+                    ctx.stroke();
+                    ctx.beginPath();
+                }
+                
+                // extra thin radial wave rings (hypnotic)
+                for (let ring = 0; ring < 5; ring++) {
+                    const ringRad = 70 + ring * 48 + Math.sin(time * 1.2 + ring) * 18;
+                    const ringX = centerX + Math.sin(time * 0.7) * 18;
+                    const ringY = centerY + Math.cos(time * 0.9) * 12;
+                    ctx.beginPath();
+                    ctx.arc(ringX, ringY, ringRad, 0, Math.PI * 2);
+                    ctx.strokeStyle = `hsla(${(time * 55 + ring * 70) % 360}, 85%, 70%, 0.28)`;
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+                }
+                
+                // small star-like floating glints (using minimal loops)
+                ctx.globalCompositeOperation = 'lighter';
+                for (let g = 0; g < 65; g++) {
+                    const flicker = Math.sin(time * 8 + g) * 0.6 + 0.5;
+                    if (flicker > 0.65) {
+                        const gx = (Math.sin(time * 1.3 + g) * 0.8 + 0.5) * width;
+                        const gy = (Math.cos(time * 1.7 + g * 2) * 0.6 + 0.5) * height;
+                        ctx.beginPath();
+                        ctx.arc(gx, gy, 1.2 + Math.sin(time * 12 + g) * 0.8, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(255, 210, 180, ${0.35 + flicker * 0.3})`;
+                        ctx.fill();
+                    }
+                }
+                
+                // small lens flare effect near mouse or center
+                if (mouseActive && mouseX > 0 && mouseY > 0) {
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.beginPath();
+                    ctx.arc(mouseX, mouseY, 28, 0, Math.PI * 2);
+                    const grad = ctx.createRadialGradient(mouseX-5, mouseY-5, 3, mouseX, mouseY, 36);
+                    grad.addColorStop(0, `rgba(255, 180, 100, 0.4)`);
+                    grad.addColorStop(1, `rgba(80, 120, 255, 0)`);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                }
+                
+                // reset composite to normal for next frame blending (clean)
+                ctx.globalCompositeOperation = 'source-over';
+                
+                // ultra subtle scanline / noise effect (impressive micro detail)
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.03)';
+                ctx.fillRect(0, 0, width, height);
+                
+                // request next frame
+                requestAnimationFrame(draw);
+            }
+            
+            // initialize event listeners & start
+            function bindEvents() {
+                window.addEventListener('resize', () => {
+                    resizeCanvas();
+                });
+                window.addEventListener('mousemove', handleMouseMove);
+                window.addEventListener('touchmove', handleTouchMove);
+                window.addEventListener('touchstart', handleTouchMove);
+                // also add a slight mouse out reset? optional but not needed
+            }
+            
+            // bootstrap the engine
+            resizeCanvas();
+            bindEvents();
+            draw();
+        })();
+    </script>
+</body>
+</html>
